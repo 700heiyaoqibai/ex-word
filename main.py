@@ -25,6 +25,10 @@ MAX_CHARS = 24
 def main() -> None:
     if not (1 <= len(TEXT) <= MAX_CHARS) or not TEXT.strip():
         raise SystemExit("entry text fails the gate length check")
+    # Exactly one word, the way an ex would send it: a single token,
+    # alphabetic, with no room for a follow-up explanation.
+    if not TEXT.isalpha() or len(TEXT.split()) != 1:
+        raise SystemExit("entry text is not exactly one word")
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / "entry.txt"
