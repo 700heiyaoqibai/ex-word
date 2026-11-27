@@ -1,39 +1,54 @@
 #!/usr/bin/env python3
-"""Entry program for make.fun's "One Word From Your Ex" bounty (u-brave-eagle-12-one-word-from-your-ex-cfd97ba2).
+"""Entry program for make.fun's "One Word From Your Ex" bounty.
 
-The whole entry is the single text held in TEXT below, chosen and
-written by hand in the session that built this entry:
+Competition: u-brave-eagle-12-one-word-from-your-ex-cfd97ba2
 
-    Almost
+The deliverable is a single word, held in TEXT below. When this
+program runs at grade time it writes that word, byte for byte, to a
+file named entry.txt inside the output directory. The word is short
+enough for the sealed gate, and writing it without a trailing
+newline keeps the file's character count exactly the word's length.
 
-At grade time the program writes exactly that text (UTF-8, no trailing
-newline) to entry.txt in the output directory, so both grader runs
-produce a byte-identical file and the sealed gate sees precisely the
-intended character count.
-
-Standard library only, no network. The output directory is
-$MAKEFUN_OUTPUT_DIR, or /output when the variable is unset.
+Only the Python standard library is used and nothing here touches
+the network. The output directory comes from the MAKEFUN_OUTPUT_DIR
+environment variable, falling back to /output when it is not set.
 """
 
 import os
 from pathlib import Path
 
-TEXT = 'Almost'
+TEXT = "Almost"
+MIN_CHARS = 1
 MAX_CHARS = 24
+OUTPUT_NAME = "entry.txt"
+
+
+def validate_word(word: str) -> None:
+    """Reject anything that is not exactly one clean word."""
+    if not MIN_CHARS <= len(word) <= MAX_CHARS:
+        raise SystemExit("entry text fails the gate length check")
+    if word != word.strip() or len(word.split()) != 1:
+        raise SystemExit("entry text is not exactly one word")
+    # One word, the way an ex would send it: letters only, a single
+    # token, with no room left for a follow-up explanation.
+    if not word.isalpha():
+        raise SystemExit("entry text must be letters only")
+
+
+def write_entry(word: str) -> Path:
+    """Write the word to entry.txt in the output directory."""
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / OUTPUT_NAME
+    target.write_text(word, encoding="utf-8")
+    return target
 
 
 def main() -> None:
-    if not (1 <= len(TEXT) <= MAX_CHARS) or not TEXT.strip():
-        raise SystemExit("entry text fails the gate length check")
-    # Exactly one word, the way an ex would send it: a single token,
-    # alphabetic, with no room for a follow-up explanation.
-    if not TEXT.isalpha() or len(TEXT.split()) != 1:
-        raise SystemExit("entry text is not exactly one word")
-    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
-    out_dir.mkdir(parents=True, exist_ok=True)
-    target = out_dir / "entry.txt"
-    target.write_text(TEXT, encoding="utf-8")
-    if target.read_text(encoding="utf-8") != TEXT:
+    validate_word(TEXT)
+    target = write_entry(TEXT)
+    written = target.read_bytes()
+    if written.decode("utf-8") != TEXT or len(written) != len(TEXT.encode("utf-8")):
         raise SystemExit("entry.txt write failed verification")
 
 
